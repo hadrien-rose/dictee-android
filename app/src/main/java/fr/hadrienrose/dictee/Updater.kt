@@ -35,7 +35,16 @@ object Updater {
         val last = p.getLong(KEY_LAST, 0)
         val cached = p.getString(KEY_INFO, null)
         if (System.currentTimeMillis() - last < DAY_MS && cached != null) {
-            try { val j = JSONObject(cached); if (j.optBoolean("available")) cb(j) } catch (_: Exception) { }
+            // le cache dit ce qui était VRAI au moment du contrôle : après une mise à jour, l'app installée a changé.
+            // « disponible » se recalcule contre la version installée MAINTENANT (19/10 : le bandeau restait après
+            // l'installation de la 1.0.1, et « Mettre à jour » répondait « up-to-date »).
+            try {
+                val j = JSONObject(cached)
+                val latest = j.optJSONObject("latest")
+                val avail = latest != null && Rules.isNewer(latest.optInt("code"), BuildConfig.VERSION_CODE)
+                j.put("available", avail).put("current", installed(ctx))
+                if (avail) cb(j)
+            } catch (_: Exception) { }
             return
         }
         Thread { try { val r = check(ctx); if (r.optBoolean("available")) cb(r) } catch (_: Exception) { } }.start()
