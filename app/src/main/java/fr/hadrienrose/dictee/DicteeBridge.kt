@@ -63,6 +63,12 @@ class DicteeBridge(private val act: MainActivity) {
         return JSONObject().put("ok", Store.discard(act, id!!)).toString()
     }
 
+    /** Le verrou de Prisme (Verrou) : la réponse revient à la page par `window.verrouSigne`, si elle est encore la nôtre. */
+    @JavascriptInterface fun verrouSigner(defi: String?) {
+        if (guard() != null) return
+        act.runOnUiThread { if (!act.isFinishing) Verrou.signer(act, defi) { if (guard() == null) act.web.evaluateJavascript(Verrou.js(it), null) } }
+    }
+
     /** Une ligne de la page dans le journal natif (la verbose des deux côtés au même endroit). */
     @JavascriptInterface fun log(line: String?): String {
         guard()?.let { return it.toString() }
